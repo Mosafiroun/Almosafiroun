@@ -1,0 +1,20 @@
+{
+  "name": "al-musafirun-v2",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Al-Musafirun First V2 — Makkah & Madinah Hotel and Transport Management System (Cloudflare Workers + D1)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init:local": "wrangler d1 execute al-musafirun-db --local --file=./migrations/0001_initial_schema.sql",
+    "db:seed:local": "wrangler d1 execute al-musafirun-db --local --file=./seed.sql",
+    "db:init:remote": "wrangler d1 execute al-musafirun-db --remote --file=./migrations/0001_initial_schema.sql",
+    "db:seed:remote": "wrangler d1 execute al-musafirun-db --remote --file=./seed.sql",
+    "test": "node test/smoke.mjs",
+    "check": "node --check src/auth.js && node --check src/index.js"
+  },
+  "devDependencies": {
+    "wrangler": "^3.100.0"
+  }
+}

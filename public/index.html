@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المسافرون الأولى V2 — حجز فنادق ومواصلات</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1e4db7;
+      --primary-hover: #173d94;
+      --emerald: #059669;
+      --gold: #c9972c;
+      --amber: #d97706;
+      --danger: #dc2626;
+      --soft-blue: #eff6ff;
+      --soft-green: #ecfdf5;
+      --soft-amber: #fffbeb;
+      --soft-red: #fef2f2;
+      --radius: 14px;
+      --shadow: 0 2px 12px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #edf4ff 0%, #f1f5f9 45%, #ecfbf4 100%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      font-size: 14px;
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    .num { font-variant-numeric: tabular-nums; }
+    .date-ltr { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    /* Layout helpers */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); padding: 8px 13px; font-size: 13px; font-weight: 600;
+      transition: opacity .15s, background .15s;
+    }
+    .btn:hover { opacity: .92; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-emerald { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .btn-amber { background: var(--amber); color: #fff; border-color: var(--amber); }
+    .btn-danger { background: var(--soft-red); color: var(--danger); border-color: #fecaca; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-full { width: 100%; }
+
+    .input, .select, .textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--surface-2); color: var(--text); padding: 9px 11px; font-size: 13px;
+    }
+    .input:focus, .select:focus, .textarea:focus { outline: 2px solid var(--primary); outline-offset: -1px; background: #fff; }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+    .pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .pill-prelim { background: var(--soft-blue); color: var(--primary); border: 1px solid #bfdbfe; }
+    .pill-nr { background: var(--soft-amber); color: #b45309; border: 1px solid #fde68a; }
+    .pill-conf { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+    .pill-paid { background: var(--soft-green); color: #047857; border: 1px solid #a7f3d0; }
+    .pill-cancel { background: var(--soft-red); color: var(--danger); border: 1px solid #fecaca; }
+
+    /* Login split card (fits above the fold!) */
+    #auth-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .auth-shell {
+      width: 100%; max-width: 960px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 22px; box-shadow: 0 18px 45px rgba(30, 77, 183, 0.10);
+      display: grid; grid-template-columns: 1fr 1fr; overflow: hidden;
+    }
+    .auth-brand {
+      background: linear-gradient(155deg, #f8fbff 0%, #effaf4 100%);
+      border-inline-end: 1px solid var(--border);
+      padding: 28px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px;
+    }
+    .auth-form-pane { padding: 30px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+    .fleet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .fleet-item { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 10px; display: flex; gap: 8px; align-items: center; font-size: 12px; }
+    .logo-badge {
+      width: 46px; height: 46px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--emerald));
+      color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    /* App Shell */
+    .topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: linear-gradient(90deg, #1e4db7 0%, #0f766e 100%);
+      color: #fff; padding: 10px 16px; box-shadow: 0 4px 16px rgba(15, 23, 42, .12);
+    }
+    .topbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .topbar .btn-glass {
+      background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); color: #fff;
+      padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 600;
+    }
+    .topbar-search {
+      flex: 1; max-width: 380px; border: 1px solid rgba(255,255,255,.28);
+      background: rgba(255,255,255,.14); color: #fff; border-radius: 9px;
+      padding: 7px 12px; font-size: 12px;
+    }
+    .topbar-search::placeholder { color: rgba(255,255,255,.8); }
+    .tabs-bar { display: flex; gap: 6px; overflow-x: auto; padding-top: 8px; margin-top: 8px; border-top: 1px solid rgba(255,255,255,.18); white-space: nowrap; }
+    .open-tab {
+      background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.24);
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .open-tab.active { background: #fff; color: var(--primary); font-weight: 700; }
+
+    .layout { display: flex; min-height: calc(100vh - 88px); position: relative; }
+    .sidebar {
+      width: 240px; flex-shrink: 0; background: var(--surface);
+      border-inline-end: 1px solid var(--border); padding: 12px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      border: 1px solid transparent; background: transparent; color: var(--text);
+      padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; text-align: start;
+    }
+    .nav-btn:hover { background: var(--surface-2); }
+    .nav-btn.active { background: var(--primary); color: #fff; }
+    .badge-cnt { background: var(--amber); color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 11px; font-weight: 700; }
+
+    .main { flex: 1; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .subtabs { display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; }
+    .subtab { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 600; }
+    .subtab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); }
+    .kpi-lbl { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 20px; font-weight: 800; margin-top: 4px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 680px; }
+    th { text-align: start; padding: 9px 8px; border-bottom: 1px solid var(--border); color: var(--muted); font-weight: 700; }
+    td { padding: 9px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+
+    .alert-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      background: var(--soft-amber); border: 1px solid #fcd34d; border-radius: 12px; padding: 12px 14px;
+    }
+    .task-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+    .bk-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; font-size: 12px; }
+
+    .mobile-nav {
+      display: none; position: fixed; bottom: 0; inset-inline: 0; z-index: 30;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 6px; grid-template-columns: repeat(5, 1fr); gap: 5px;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, .08);
+    }
+    .mobile-nav button {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      border-radius: 10px; padding: 6px 2px; font-size: 11px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .mobile-nav button.primary-mob { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+
+    .modal-bg { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, .5); display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .modal { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--surface); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 24px 60px rgba(0,0,0,.25); }
+    .toast { position: fixed; top: 76px; left: 16px; z-index: 60; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+    .kbd { font-family: ui-monospace, monospace; font-size: 11px; background: var(--surface-2); border: 1px solid var(--border); padding: 2px 6px; border-radius: 5px; }
+
+    @media (max-width: 960px) {
+      .auth-shell { grid-template-columns: 1fr; max-width: 460px; }
+      .auth-brand { border-inline-end: none; border-bottom: 1px solid var(--border); padding: 18px; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sidebar { position: fixed; top: 0; bottom: 0; inset-inline-start: 0; z-index: 45; transform: translateX(110%); transition: transform .2s; box-shadow: 0 0 30px rgba(0,0,0,.2); }
+      html[dir="ltr"] .sidebar { transform: translateX(-110%); }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-nav { display: grid; }
+      .main { padding-bottom: 84px; }
+      .desktop-only { display: none !important; }
+    }
+    @media (max-width: 600px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .modal-bg { position: static; background: none; padding: 0; }
+      .modal { box-shadow: none; max-width: none; max-height: none; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== AUTH / FIRST-RUN SETUP ===================== -->
+  <div id="auth-screen">
+    <div class="auth-shell">
+      <div class="auth-brand">
+        <div class="row-between">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div class="logo-badge">
+              <svg viewBox="0 0 32 32" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M16 4C10 8 7 13 7 19v8h18v-8c0-6-3-11-9-15Z"/>
+                <path d="M12 27v-6a4 4 0 0 1 8 0v6"/>
+              </svg>
+            </div>
+            <div>
+              <h1 style="margin:0; font-size:20px; color:var(--primary);">المسافرون الأولى V2</h1>
+              <div style="font-size:12px; color:var(--emerald); font-weight:700;">حجز فنادق مكة والمدينة ومواصلات</div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm" onclick="toggleLang()" id="auth-lang-btn">English</button>
+        </div>
+
+        <div class="fleet-grid">
+          <div class="fleet-item"><strong>كامري CAMRY</strong><span style="color:var(--muted)">3 ركاب</span></div>
+          <div class="fleet-item"><strong>جيمس GMC</strong><span style="color:var(--muted)">6 ركاب</span></div>
+          <div class="fleet-item"><strong>ستاريا STARIA</strong><span style="color:var(--muted)">7 ركاب</span></div>
+          <div class="fleet-item"><strong>هايس HIACE</strong><span style="color:var(--muted)">11 راكب</span></div>
+        </div>
+
+        <div style="font-size:12px; color:var(--muted); line-height:1.7;">
+          متصل بقاعدة بيانات <strong>Cloudflare D1</strong> للمزامنة الفورية بين جميع أجهزة الموظفين، مع تشفير كلمات المرور (`PBKDF2`) وجلسات `HttpOnly` آمنة.
+        </div>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form-pane" onsubmit="doLogin(event)">
+        <h2 style="margin:0; font-size:19px;" data-i18n="loginTitle">تسجيل دخول الموظفين</h2>
+        <div id="auth-err" class="hidden" style="color:var(--danger); background:var(--soft-red); border:1px solid #fecaca; padding:8px 10px; border-radius:9px; font-size:12px;"></div>
+        <label class="field"><span>اسم المستخدم</span><input id="l-user" class="input" required autocomplete="username" placeholder="admin" /></label>
+        <label class="field"><span>كلمة المرور</span>
+          <div style="position:relative;">
+            <input id="l-pass" type="password" class="input" required autocomplete="current-password" placeholder="••••••" />
+            <button type="button" onclick="togglePw()" id="pw-btn" class="btn btn-sm" style="position:absolute; top:4px; inset-inline-end:4px;">إظهار</button>
+          </div>
+        </label>
+        <button type="submit" class="btn btn-primary btn-full" style="padding:11px;">دخول السيستم</button>
+        <div style="font-size:12px; color:var(--muted); text-align:center;">
+          دخول آمن للموظفين فقط · اختصارات لوحة المفاتيح متاحة بأيقونة ⌨ بعد الدخول.
+        </div>
+      </form>
+
+      <!-- First-Run Admin Setup Form (only shown when users table is empty!) -->
+      <form id="setup-form" class="auth-form-pane hidden" onsubmit="doSetup(event)">
+        <span class="pill pill-paid" style="align-self:flex-start;">تهيئة أول تشغيل للنظام</span>
+        <h2 style="margin:0; font-size:19px;">إنشاء حساب المدير الأول</h2>
+        <div style="font-size:12px; color:var(--muted);">لا يوجد مستخدمون مسجلون في قاعدة البيانات بعد. أنشئ حساب المدير الرئيسي للبدء.</div>
+        <div id="setup-err" class="hidden" style="color:var(--danger); background:var(--soft-red); border:1px solid #fecaca; padding:8px 10px; border-radius:9px; font-size:12px;"></div>
+        <label class="field"><span>الاسم الكامل</span><input id="s-name" class="input" required value="وليد" /></label>
+        <label class="field"><span>اسم المستخدم (بالإنجليزية)</span><input id="s-user" class="input" required value="admin" /></label>
+        <label class="field"><span>كلمة مرور قوية (6 أحرف فأكثر)</span><input id="s-pass" type="password" minlength="6" class="input" required /></label>
+        <button type="submit" class="btn btn-emerald btn-full" style="padding:11px;">إنشاء الحساب والدخول</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MAIN APP ===================== -->
+  <div id="app-screen" class="hidden">
+    <header class="topbar no-print">
+      <div class="topbar-row">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <button class="btn-glass" onclick="toggleSidebar()" id="menu-btn" aria-label="Menu">☰</button>
+          <div style="min-width:0;">
+            <div style="font-weight:800; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">المسافرون الأولى V2</div>
+            <div id="hdr-user" style="font-size:11px; opacity:.88;"></div>
+          </div>
+        </div>
+        <input id="global-search" class="topbar-search desktop-only" placeholder="بحث شامل: رقم الحجز، العميل، الفندق، الجوال (/)" oninput="globalSearch(this.value)" />
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button class="btn-glass" onclick="go('today')">🔔 <span id="hdr-bell" class="num">0</span></button>
+          <button class="btn-glass desktop-only" onclick="openModal('shortcuts-modal')">⌨</button>
+          <button class="btn-glass" onclick="toggleLang()" id="top-lang-btn">English</button>
+          <button class="btn-glass" onclick="doLogout()">خروج</button>
+        </div>
+      </div>
+      <div id="open-tabs" class="tabs-bar desktop-only"></div>
+    </header>
+
+    <div class="layout">
+      <aside id="sidebar" class="sidebar no-print">
+        <button class="nav-btn active" data-mod="today" onclick="go('today')"><span>📅 لوحة اليوم والمؤشرات</span><span id="sb-tasks" class="badge-cnt num">0</span></button>
+        <button class="nav-btn" data-mod="bookings" onclick="go('bookings')"><span>📋 الحجوزات</span><span id="sb-bks" class="num" style="opacity:.7">0</span></button>
+        <button class="nav-btn" data-mod="smart" onclick="go('smart')"><span>✨ الحجز الذكي (صوت/واتساب)</span></button>
+        <button class="nav-btn" data-mod="hotels" onclick="go('hotels')"><span>🏨 الفنادق والألوتمنت</span></button>
+        <button class="nav-btn" data-mod="transport" onclick="go('transport')"><span>🚐 المواصلات والأسطول</span></button>
+        <button class="nav-btn" data-mod="partners" onclick="go('partners')"><span>🤝 العملاء والموردون</span></button>
+        <button class="nav-btn" data-mod="finance" onclick="go('finance')"><span>💰 المالية والمحاسبة</span></button>
+        <button class="nav-btn" data-mod="admin" onclick="go('admin')"><span>⚙️ الإدارة والإعدادات</span></button>
+        <div style="margin-top:auto; padding-top:12px; border-top:1px solid var(--border); font-size:11px; color:var(--muted);">
+          <div>● متزامن مع قاعدة بيانات D1</div>
+          <div style="margin-top:4px;">جميع التحديثات تظهر لدى كل الموظفين</div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <!-- 1. TODAY -->
+        <section id="mod-today" class="mod-panel" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+            <div class="row-between">
+              <div>
+                <h1 id="greet" style="margin:0; font-size:19px;">صباح الخير</h1>
+                <div style="font-size:12px; color:var(--muted);">لوحة اليوم أولاً — دخول ومغادرة ومواصلات وتحصيل في شاشة واحدة متزامنة.</div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-emerald" onclick="go('smart')">✨ حجز ذكي</button>
+                <button class="btn btn-primary" onclick="openBookingModal('hotel')">+ حجز فندق</button>
+              </div>
+            </div>
+            <div id="col-banner" class="alert-banner hidden">
+              <strong id="col-banner-text" style="color:#92400e;"></strong>
+              <button class="btn btn-amber btn-sm" onclick="go('bookings', 'pending')">متابعة التحصيل والسداد</button>
+            </div>
+          </div>
+
+          <div id="today-kpis" class="grid-4"></div>
+
+          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+            <div class="row-between">
+              <h2 style="margin:0; font-size:15px;">صندوق مهام اليوم بالأولوية (<span id="task-cnt" class="num">0</span>)</h2>
+              <span style="font-size:11px; color:var(--emerald); font-weight:700;">● متزامن بين جميع الأجهزة عبر D1</span>
+            </div>
+            <div id="task-list" class="grid-2"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="row-between"><h2 style="margin:0; font-size:15px;">ملخص العمليات المالية</h2><button class="btn btn-sm" onclick="go('finance')">التقارير</button></div>
+              <div id="today-fin" style="display:flex; flex-direction:column; gap:7px;"></div>
+            </div>
+            <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="row-between"><h2 style="margin:0; font-size:15px;">جدول أعمال اليوم</h2><button class="btn btn-sm" onclick="go('transport')">المواصلات</button></div>
+              <div id="today-schedule" style="display:flex; flex-direction:column; gap:7px;"></div>
+            </div>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+            <div class="row-between"><h2 style="margin:0; font-size:15px;">آخر الحجوزات</h2><button class="btn btn-sm" onclick="go('bookings')">عرض الكل</button></div>
+            <div id="today-recent" class="grid-3"></div>
+          </div>
+        </section>
+
+        <!-- 2. BOOKINGS -->
+        <section id="mod-bookings" class="mod-panel hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="row-between">
+            <h1 style="margin:0; font-size:18px;">الحجوزات والفاوتشرات</h1>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" onclick="openBookingModal('hotel')">+ فندق</button>
+              <button class="btn btn-emerald btn-sm" onclick="openBookingModal('transport')">+ مواصلات</button>
+              <a class="btn btn-sm" href="/api/bookings/export.csv">⬇ تصدير CSV</a>
+            </div>
+          </div>
+          <div class="subtabs">
+            <button class="subtab active" data-bkt="all" onclick="setBkTab('all')">الكل</button>
+            <button class="subtab" data-bkt="pending" onclick="setBkTab('pending')">بانتظار التحصيل</button>
+            <button class="subtab" data-bkt="prelim" onclick="setBkTab('prelim')">حجز مبدئي</button>
+            <button class="subtab" data-bkt="bulk" onclick="setBkTab('bulk')">الإجراءات الجماعية</button>
+          </div>
+          <div class="card" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input id="bk-q" class="input" style="flex:1; min-width:180px;" placeholder="بحث بالرقم، الاسم، الفندق، الجوال..." oninput="renderBookings()" />
+            <select id="bk-kind" class="select" style="width:auto;" onchange="renderBookings()">
+              <option value="ALL">الكل</option>
+              <option value="hotel">فنادق</option>
+              <option value="transport">مواصلات</option>
+            </select>
+            <button class="btn btn-sm" onclick="toggleBkView()" id="bk-view-btn">عرض جدول</button>
+          </div>
+          <div id="bulk-bar" class="alert-banner hidden">
+            <span>محدد: <strong id="bulk-cnt" class="num">0</strong></span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-primary btn-sm" onclick="bulkStatus('CONFIRMED_NR')">تأكيد (غير مسترجع)</button>
+              <button class="btn btn-emerald btn-sm" onclick="bulkStatus('PAID')">تحديد كمدفوع</button>
+              <button class="btn btn-sm" onclick="bulkIds.clear(); renderBookings()">إلغاء</button>
+            </div>
+          </div>
+          <div id="bk-list"></div>
+        </section>
+
+        <!-- 3. SMART BOOKING -->
+        <section id="mod-smart" class="mod-panel hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <h1 style="margin:0; font-size:18px;">الحجز الذكي بالصوت / واتساب</h1>
+          <div class="grid-2">
+            <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="row-between">
+                <strong>الصق رسالة واتساب أو استخدم المايكروفون</strong>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-sm" onclick="fillSample('hotel')">مثال فندق</button>
+                  <button class="btn btn-sm" onclick="fillSample('trans')">مثال مواصلات</button>
+                  <button class="btn btn-primary btn-sm" id="mic-btn" onclick="startVoice()">🎤 تحدث</button>
+                </div>
+              </div>
+              <textarea id="sm-text" class="textarea" rows="6" oninput="parseSmart()" placeholder="اكتب أو الصق رسالة الحجز هنا..."></textarea>
+            </div>
+            <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+              <strong>البيانات المستخرجة</strong>
+              <div class="grid-2">
+                <label class="field"><span>النوع</span><select id="sm-kind" class="select"><option value="hotel">فندق</option><option value="transport">مواصلات</option></select></label>
+                <label class="field"><span>اسم العميل</span><input id="sm-guest" class="input" /></label>
+                <label class="field"><span>الجوال</span><input id="sm-phone" class="input num" /></label>
+                <label class="field"><span>الفندق / السيارة</span><input id="sm-item" class="input" /></label>
+                <label class="field"><span>تاريخ الدخول</span><input id="sm-in" type="date" class="input num" /></label>
+                <label class="field"><span>تاريخ الخروج</span><input id="sm-out" type="date" class="input num" /></label>
+                <label class="field"><span>السعر</span><input id="sm-total" type="number" class="input num" /></label>
+                <label class="field"><span>التكلفة</span><input id="sm-cost" type="number" class="input num" /></label>
+              </div>
+              <button class="btn btn-emerald btn-full" onclick="commitSmart()">اعتماد وحفظ في قاعدة البيانات</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. HOTELS & ALLOTMENT -->
+        <section id="mod-hotels" class="mod-panel hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="row-between">
+            <h1 style="margin:0; font-size:18px;">الفنادق والألوتمنت</h1>
+            <button class="btn btn-primary btn-sm" onclick="openModal('hotel-modal')">+ إضافة فندق</button>
+          </div>
+          <div id="hotels-grid" class="grid-3"></div>
+          <div class="card table-wrap" id="croquis-box"></div>
+        </section>
+
+        <!-- 5. TRANSPORT -->
+        <section id="mod-transport" class="mod-panel hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="row-between">
+            <h1 style="margin:0; font-size:18px;">الأسطول والمواصلات (كشف تعارض السائقين)</h1>
+            <button class="btn btn-emerald btn-sm" onclick="openBookingModal('transport')">+ حجز مواصلات</button>
+          </div>
+          <div id="tr-clash" class="hidden" style="color:var(--danger); background:var(--soft-red); border:1px solid #fecaca; padding:10px 12px; border-radius:10px; font-size:12px; font-weight:700;"></div>
+          <div class="card table-wrap">
+            <table>
+              <thead><tr><th>المرجع</th><th>العميل</th><th>المسار / المركبة</th><th>التاريخ</th><th>السائق</th><th>الحالة</th><th>واتساب</th></tr></thead>
+              <tbody id="tr-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 6. PARTNERS -->
+        <section id="mod-partners" class="mod-panel hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <h1 style="margin:0; font-size:18px;">العملاء والموردون وشركات التأشيرات</h1>
+          <div class="card table-wrap" id="sup-box"></div>
+          <div class="card table-wrap" id="cli-box"></div>
+          <div class="card" id="visa-box"></div>
+        </section>
+
+        <!-- 7. FINANCE -->
+        <section id="mod-finance" class="mod-panel hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="row-between">
+            <h1 style="margin:0; font-size:18px;">المالية والمحاسبة (ZATCA)</h1>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" onclick="openModal('expense-modal')">+ مصروف</button>
+              <button class="btn btn-primary btn-sm" onclick="openModal('receipt-modal')">+ سند قبض/صرف</button>
+            </div>
+          </div>
+          <div id="fin-kpis" class="grid-4"></div>
+          <div class="grid-2">
+            <div class="card"><h3 style="margin:0 0 8px;">سندات القبض والصرف</h3><div id="fin-receipts" style="display:flex; flex-direction:column; gap:7px;"></div></div>
+            <div class="card"><h3 style="margin:0 0 8px;">المصروفات المسجلة</h3><div id="fin-expenses" style="display:flex; flex-direction:column; gap:7px;"></div></div>
+          </div>
+        </section>
+
+        <!-- 8. ADMIN -->
+        <section id="mod-admin" class="mod-panel hidden" style="display:flex; flex-direction:column; gap:12px;">
+          <h1 style="margin:0; font-size:18px;">الإدارة والإعدادات وسجل التدقيق</h1>
+          <div class="grid-2">
+            <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+              <h3 style="margin:0;">إعدادات المنشأة والضريبة</h3>
+              <label class="field"><span>اسم الشركة</span><input id="cfg-company" class="input" /></label>
+              <div class="grid-2">
+                <label class="field"><span>الرقم الضريبي</span><input id="cfg-vatno" class="input num" /></label>
+                <label class="field"><span>الضريبة %</span><input id="cfg-vat" type="number" class="input num" /></label>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-primary" onclick="saveSettings()">حفظ الإعدادات</button>
+                <a class="btn" href="/api/backup">⬇ نسخة احتياطية JSON</a>
+              </div>
+            </div>
+            <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="row-between"><h3 style="margin:0;">الموظفون</h3><button class="btn btn-emerald btn-sm" onclick="openModal('user-modal')">+ موظف</button></div>
+              <div id="admin-users" style="display:flex; flex-direction:column; gap:6px;"></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 8px;">سجل التدقيق والعمليات (Audit Log)</h3>
+            <div id="admin-audit" style="display:flex; flex-direction:column; gap:6px; max-height:300px; overflow-y:auto;"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="mobile-nav no-print">
+      <button onclick="go('today')"><span>📅</span><span>اليوم</span></button>
+      <button onclick="go('bookings')"><span>🔍</span><span>بحث</span></button>
+      <button onclick="openBookingModal('transport')"><span>🚐</span><span>+ نقل</span></button>
+      <button onclick="openBookingModal('hotel')"><span>🏨</span><span>+ فندق</span></button>
+      <button class="primary-mob" onclick="go('smart')"><span>✨</span><span>ذكي</span></button>
+    </nav>
+  </div>
+
+  <!-- MODALS -->
+  <div id="bk-modal" class="modal-bg hidden"><form class="modal" onsubmit="saveBooking(event)">
+    <div class="row-between"><h3 id="bm-title" style="margin:0;">حجز جديد</h3><button type="button" class="btn btn-sm" onclick="closeModal('bk-modal')">✕</button></div>
+    <input type="hidden" id="bm-kind" />
+    <div class="grid-2">
+      <label class="field"><span>اسم العميل *</span><input id="bm-guest" class="input" required /></label>
+      <label class="field"><span>الجوال</span><input id="bm-phone" class="input num" /></label>
+      <label id="bm-hwrap" class="field"><span>الفندق</span><select id="bm-hotel" class="select"></select></label>
+      <label id="bm-vwrap" class="field hidden"><span>المركبة</span><select id="bm-veh" class="select"><option>كامري CAMRY</option><option>جيمس GMC</option><option>ستاريا STARIA</option><option>هايس HIACE</option></select></label>
+      <label id="bm-rwrap" class="field hidden"><span>المسار</span><select id="bm-route" class="select"><option>مطار جدة ⇄ فندق مكة</option><option>فندق مكة ⇄ فندق المدينة</option><option>مطار المدينة ⇄ الفندق</option><option>مزارات</option></select></label>
+      <label class="field"><span>الدخول / الرحلة</span><input id="bm-in" type="date" class="input num" required /></label>
+      <label id="bm-owrap" class="field"><span>المغادرة</span><input id="bm-out" type="date" class="input num" /></label>
+      <label class="field"><span>السعر (ر.س) *</span><input id="bm-total" type="number" class="input num" required min="1" /></label>
+      <label class="field"><span>التكلفة</span><input id="bm-cost" type="number" class="input num" value="0" /></label>
+      <label class="field"><span>المدفوع الآن</span><input id="bm-paid" type="number" class="input num" value="0" /></label>
+      <label class="field"><span>رقم تأكيد الفندق</span><input id="bm-conf" class="input num" /></label>
+    </div>
+    <button class="btn btn-primary btn-full" type="submit">حفظ في قاعدة البيانات</button>
+  </form></div>
+
+  <div id="qf-modal" class="modal-bg hidden"><form class="modal" style="max-width:380px;" onsubmit="submitQF(event)">
+    <div class="row-between"><h3 id="qf-title" style="margin:0;">إصلاح سريع</h3><button type="button" class="btn btn-sm" onclick="closeModal('qf-modal')">✕</button></div>
+    <label class="field"><span id="qf-lbl"></span><input id="qf-val" class="input num" required /></label>
+    <button class="btn btn-emerald btn-full" type="submit">حفظ وتحديث</button>
+  </form></div>
+
+  <div id="voucher-modal" class="modal-bg hidden"><div class="modal">
+    <div class="row-between"><h3 id="vm-title" style="margin:0;">تأكيد حجز</h3>
+      <div class="no-print" style="display:flex; gap:6px;">
+        <button class="btn btn-primary btn-sm" onclick="window.print()">طباعة / PDF</button>
+        <button class="btn btn-emerald btn-sm" onclick="copyCurrentWA()">واتساب</button>
+        <button class="btn btn-sm" onclick="closeModal('voucher-modal')">✕</button>
+      </div>
+    </div>
+    <div id="vm-body"></div>
+  </div></div>
+
+  <div id="hotel-modal" class="modal-bg hidden"><form class="modal" style="max-width:420px;" onsubmit="saveHotel(event)">
+    <div class="row-between"><h3 style="margin:0;">إضافة فندق</h3><button type="button" class="btn btn-sm" onclick="closeModal('hotel-modal')">✕</button></div>
+    <label class="field"><span>اسم الفندق</span><input id="hm-name" class="input" required /></label>
+    <div class="grid-2">
+      <label class="field"><span>المدينة</span><select id="hm-city" class="select"><option>مكة</option><option>المدينة</option></select></label>
+      <label class="field"><span>السعر/ليلة</span><input id="hm-rate" type="number" class="input num" required /></label>
+      <label class="field"><span>الألوتمنت</span><input id="hm-rooms" type="number" class="input num" value="10" /></label>
+      <label class="field"><span>المسافة للحرم (م)</span><input id="hm-dist" type="number" class="input num" value="150" /></label>
+    </div>
+    <button class="btn btn-primary btn-full" type="submit">حفظ الفندق</button>
+  </form></div>
+
+  <div id="expense-modal" class="modal-bg hidden"><form class="modal" style="max-width:380px;" onsubmit="saveExpense(event)">
+    <div class="row-between"><h3 style="margin:0;">تسجيل مصروف</h3><button type="button" class="btn btn-sm" onclick="closeModal('expense-modal')">✕</button></div>
+    <label class="field"><span>البيان</span><input id="ex-title" class="input" required /></label>
+    <label class="field"><span>المبلغ (ر.س)</span><input id="ex-amt" type="number" class="input num" required min="1" /></label>
+    <button class="btn btn-primary btn-full" type="submit">حفظ</button>
+  </form></div>
+
+  <div id="receipt-modal" class="modal-bg hidden"><form class="modal" style="max-width:380px;" onsubmit="saveReceipt(event)">
+    <div class="row-between"><h3 style="margin:0;">سند قبض / صرف</h3><button type="button" class="btn btn-sm" onclick="closeModal('receipt-modal')">✕</button></div>
+    <label class="field"><span>النوع</span><select id="rc-type" class="select"><option value="IN">سند قبض</option><option value="OUT">سند صرف</option></select></label>
+    <label class="field"><span>الطرف</span><input id="rc-party" class="input" required /></label>
+    <label class="field"><span>المبلغ (ر.س)</span><input id="rc-amt" type="number" class="input num" required min="1" /></label>
+    <button class="btn btn-emerald btn-full" type="submit">إصدار السند</button>
+  </form></div>
+
+  <div id="user-modal" class="modal-bg hidden"><form class="modal" style="max-width:380px;" onsubmit="saveUser(event)">
+    <div class="row-between"><h3 style="margin:0;">إضافة موظف</h3><button type="button" class="btn btn-sm" onclick="closeModal('user-modal')">✕</button></div>
+    <label class="field"><span>الاسم الكامل</span><input id="um-name" class="input" required /></label>
+    <label class="field"><span>اسم المستخدم</span><input id="um-user" class="input" required /></label>
+    <label class="field"><span>كلمة المرور</span><input id="um-pass" type="password" minlength="6" class="input" required /></label>
+    <label class="field"><span>الصلاحية</span><select id="um-role" class="select"><option value="SALES">حجوزات (SALES)</option><option value="DISPATCH">مشرف نقل (DISPATCH)</option><option value="FINANCE">محاسب (FINANCE)</option><option value="ADMIN">مدير (ADMIN)</option></select></label>
+    <button class="btn btn-emerald btn-full" type="submit">إضافة الموظف</button>
+  </form></div>
+
+  <div id="shortcuts-modal" class="modal-bg hidden"><div class="modal" style="max-width:360px;">
+    <div class="row-between"><h3 style="margin:0;">⌨ اختصارات لوحة المفاتيح</h3><button class="btn btn-sm" onclick="closeModal('shortcuts-modal')">✕</button></div>
+    <div class="row-between"><span>لوحة اليوم</span><span class="kbd">1</span></div>
+    <div class="row-between"><span>الحجوزات</span><span class="kbd">2</span></div>
+    <div class="row-between"><span>الحجز الذكي</span><span class="kbd">3</span></div>
+    <div class="row-between"><span>الفنادق والألوتمنت</span><span class="kbd">4</span></div>
+    <div class="row-between"><span>المواصلات</span><span class="kbd">5</span></div>
+    <div class="row-between"><span>العملاء والموردون</span><span class="kbd">6</span></div>
+    <div class="row-between"><span>المالية</span><span class="kbd">7</span></div>
+    <div class="row-between"><span>الإعدادات والتدقيق</span><span class="kbd">8</span></div>
+    <div class="row-between"><span>بحث شامل</span><span class="kbd">/</span></div>
+  </div></div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const TODAY = new Date().toISOString().slice(0, 10);
+    const DRIVERS = ['سعد العتيبي', 'خالد الحربي', 'ياسر الزهراني', 'محمد الشهري'];
+    const MOD_LABELS = { today: 'لوحة اليوم', bookings: 'الحجوزات', smart: 'الحجز الذكي', hotels: 'الفنادق', transport: 'المواصلات', partners: 'العملاء والموردون', finance: 'المالية', admin: 'الإدارة' };
+    const ST = {
+      PRELIM: ['حجز مبدئي', 'pill-prelim'],
+      CONFIRMED: ['مؤكد', 'pill-conf'],
+      CONFIRMED_NR: ['مؤكد غير مسترجع', 'pill-nr'],
+      PAID: ['مدفوع', 'pill-paid'],
+      CANCELLED: ['ملغي', 'pill-cancel']
+    };
+
+    let S = null;
+    let lang = 'ar';
+    let curMod = 'today';
+    let openTabs = ['today', 'bookings'];
+    let bkTab = 'all';
+    let bkView = 'cards';
+    let bulkIds = new Set();
+    let qfCtx = null;
+    let curVoucher = null;
+
+    const fmt = n => Math.round(n || 0).toLocaleString('en-US') + ' ريال';
+    const openModal = id => document.getElementById(id).classList.remove('hidden');
+    const closeModal = id => document.getElementById(id).classList.add('hidden');
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.remove('hidden');
+      clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+    function togglePw() {
+      const p = document.getElementById('l-pass');
+      p.type = p.type === 'password' ? 'text' : 'password';
+      document.getElementById('pw-btn').textContent = p.type === 'password' ? 'إظهار' : 'إخفاء';
+    }
+    function toggleLang() {
+      lang = lang === 'ar' ? 'en' : 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      ['auth-lang-btn', 'top-lang-btn'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = lang === 'ar' ? 'English' : 'العربية'; });
+    }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        ...opts,
+        headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'خطأ في الاتصال بالخادم');
+      return data;
+    }
+
+    // ---- AUTH BOOTSTRAP (no 401 console error!) ----
+    async function boot() {
+      try {
+        const s = await api('/api/auth/session');
+        if (s.authenticated) {
+          await loadState();
+          return;
+        }
+        document.getElementById('auth-screen').classList.remove('hidden');
+        document.getElementById('app-screen').classList.add('hidden');
+        document.getElementById('setup-form').classList.toggle('hidden', !s.needsSetup);
+        document.getElementById('login-form').classList.toggle('hidden', !!s.needsSetup);
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    async function doSetup(e) {
+      e.preventDefault();
+      const err = document.getElementById('setup-err'); err.classList.add('hidden');
+      try {
+        await api('/api/auth/setup', { method: 'POST', body: JSON.stringify({ displayName: document.getElementById('s-name').value, username: document.getElementById('s-user').value, password: document.getElementById('s-pass').value }) });
+        await loadState();
+      } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+    }
+
+    async function doLogin(e) {
+      e.preventDefault();
+      const err = document.getElementById('auth-err'); err.classList.add('hidden');
+      try {
+        await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ username: document.getElementById('l-user').value, password: document.getElementById('l-pass').value }) });
+        await loadState();
+      } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+    }
+
+    async function doLogout() {
+      await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      S = null; boot();
+    }
+
+    async function loadState() {
+      S = await api('/api/state');
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      document.getElementById('hdr-user').textContent = `${S.user.displayName} · ${S.user.role}`;
+      document.getElementById('greet').textContent = `صباح الخير يا ${S.user.displayName}`;
+      renderAll();
+    }
+
+    function go(mod, sub) {
+      curMod = mod;
+      if (!openTabs.includes(mod)) openTabs.push(mod);
+      document.querySelectorAll('.mod-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'mod-' + mod));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.mod === mod));
+      document.getElementById('sidebar').classList.remove('open');
+      if (mod === 'bookings' && sub) setBkTab(sub);
+      renderTabs();
+    }
+    function renderTabs() {
+      document.getElementById('open-tabs').innerHTML = openTabs.map(t => `<button class="open-tab ${t === curMod ? 'active' : ''}" onclick="go('${t}')">${MOD_LABELS[t]}</button>`).join('');
+    }
+    function globalSearch(q) { document.getElementById('bk-q').value = q; if (curMod !== 'bookings') go('bookings'); else renderBookings(); }
+
+    function buildTasks() {
+      const out = [];
+      for (const b of S.bookings) {
+        if (b.status === 'CANCELLED') continue;
+        const due = Math.max(0, b.total - b.paid);
+        if (due > 0) out.push({ key: `pay-${b.id}`, bkId: b.id, kind: 'pay', prio: 1, title: `تحصيل مستحق — ${b.guest}`, meta: `حجز #${b.id} | المتبقي ${fmt(due)}`, lbl: 'تسجيل دفعة' });
+        if (b.kind === 'hotel' && !b.conf_no) out.push({ key: `conf-${b.id}`, bkId: b.id, kind: 'conf', prio: 2, title: `رقم حجز الفندق ناقص — ${b.guest}`, meta: `حجز #${b.id} | ${b.item}`, lbl: 'إضافة الرقم' });
+        if (!b.phone) out.push({ key: `phone-${b.id}`, bkId: b.id, kind: 'phone', prio: 3, title: `جوال العميل ناقص — ${b.guest}`, meta: `حجز #${b.id}`, lbl: 'إدخال الجوال' });
+      }
+      return out.filter(t => !S.taskStates[t.key]).sort((a, b) => a.prio - b.prio);
+    }
+
+    async function setTaskState(key, state) {
+      await api(`/api/tasks/${encodeURIComponent(key)}`, { method: 'PATCH', body: JSON.stringify({ state }) });
+      await loadState(); toast(state === 'DONE' ? 'تم إكمال المهمة وحفظها في D1.' : 'تم تأجيل المهمة.');
+    }
+
+    function openQF(bkId, kind) {
+      const b = S.bookings.find(x => x.id === bkId); if (!b) return;
+      qfCtx = { bkId, kind };
+      const inp = document.getElementById('qf-val');
+      if (kind === 'pay') { document.getElementById('qf-title').textContent = `تحصيل دفعة — #${bkId}`; document.getElementById('qf-lbl').textContent = 'المبلغ (ر.س)'; inp.type = 'number'; inp.value = Math.max(0, b.total - b.paid); }
+      else if (kind === 'conf') { document.getElementById('qf-title').textContent = `رقم تأكيد الفندق — #${bkId}`; document.getElementById('qf-lbl').textContent = 'رقم التأكيد'; inp.type = 'text'; inp.value = b.conf_no || ''; }
+      else { document.getElementById('qf-title').textContent = `جوال العميل — #${bkId}`; document.getElementById('qf-lbl').textContent = 'رقم الجوال'; inp.type = 'tel'; inp.value = b.phone || ''; }
+      openModal('qf-modal');
+    }
+    async function submitQF(e) {
+      e.preventDefault();
+      const v = document.getElementById('qf-val').value.trim();
+      try {
+        if (qfCtx.kind === 'pay') await api(`/api/bookings/${qfCtx.bkId}/payments`, { method: 'POST', body: JSON.stringify({ amount: Number(v) }) });
+        else if (qfCtx.kind === 'conf') await api(`/api/bookings/${qfCtx.bkId}`, { method: 'PATCH', body: JSON.stringify({ conf_no: v }) });
+        else await api(`/api/bookings/${qfCtx.bkId}`, { method: 'PATCH', body: JSON.stringify({ phone: v }) });
+        closeModal('qf-modal'); await loadState(); toast('تم التحديث في قاعدة البيانات!');
+      } catch (ex) { toast(ex.message); }
+    }
+
+    function renderBkCard(b) {
+      const [label, cls] = ST[b.status] || ST.PRELIM;
+      const due = Math.max(0, b.total - b.paid);
+      return `<div class="bk-card">
+        <div style="display:flex; flex-direction:column; gap:5px;">
+          <div class="row-between"><strong><span style="color:var(--primary)">#${b.id}</span> — ${b.guest}</strong><span class="pill ${cls}">${label}</span></div>
+          <div style="color:var(--muted)">${b.item}</div>
+          <div class="row-between"><span class="date-ltr">${b.check_in}${b.check_out ? ' → ' + b.check_out : ''}</span><strong class="num">${fmt(b.total)}</strong></div>
+          <div style="font-weight:700; color:${due > 0 ? 'var(--amber)' : 'var(--emerald)'}">${due > 0 ? 'متبقي: ' + fmt(due) : 'مدفوع بالكامل'}</div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+          <button class="btn btn-primary btn-sm" onclick="openVoucher(${b.id})">PDF</button>
+          <button class="btn btn-emerald btn-sm" onclick="sendWA(${b.id})">واتساب</button>
+          <button class="btn btn-sm" onclick="openQF(${b.id}, 'pay')">تحصيل</button>
+        </div>
+      </div>`;
+    }
+
+    function renderAll() {
+      renderTabs();
+      const active = S.bookings.filter(b => b.status !== 'CANCELLED');
+      const sales = active.reduce((s, b) => s + Number(b.total), 0);
+      const paid = active.reduce((s, b) => s + Number(b.paid), 0);
+      const due = Math.max(0, sales - paid);
+      const dueCnt = active.filter(b => b.total > b.paid).length;
+      const exp = S.expenses.reduce((s, e) => s + Number(e.amount), 0);
+      const profit = active.filter(b => b.cost > 0).reduce((s, b) => s + (b.total - b.cost), 0);
+      const tasks = buildTasks();
+
+      document.getElementById('sb-tasks').textContent = tasks.length;
+      document.getElementById('hdr-bell').textContent = tasks.length;
+      document.getElementById('task-cnt').textContent = tasks.length;
+      document.getElementById('sb-bks').textContent = S.bookings.length;
+
+      document.getElementById('col-banner').classList.toggle('hidden', dueCnt === 0);
+      document.getElementById('col-banner-text').textContent = `تنبيه تحصيل: ${dueCnt} حجوزات بمتبقٍ ${fmt(due)}`;
+
+      const allTr = getAllTrips();
+      document.getElementById('today-kpis').innerHTML = [
+        ['حجوزات نشطة', active.length, ''],
+        ['إجمالي المبيعات', fmt(sales), 'var(--primary)'],
+        ['المتبقي للتحصيل', fmt(due), 'var(--danger)'],
+        ['مواصلات اليوم', allTr.filter(t => t.date === TODAY).length, 'var(--emerald)']
+      ].map(([l, v, c]) => `<div class="kpi-card"><div class="kpi-lbl">${l}</div><div class="kpi-val num" style="color:${c || 'inherit'}">${v}</div></div>`).join('');
+
+      document.getElementById('task-list').innerHTML = tasks.length
+        ? tasks.slice(0, 6).map(t => `<div class="task-card">
+            <strong>${t.title}</strong>
+            <div style="color:var(--muted)">${t.meta}</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+              <button class="btn btn-primary btn-sm" onclick="openQF(${t.bkId}, '${t.kind}')">${t.lbl}</button>
+              <button class="btn btn-sm" onclick="setTaskState('${t.key}', 'DONE')">✓ تم</button>
+              <button class="btn btn-sm" onclick="setTaskState('${t.key}', 'SNOOZED')">أجّل</button>
+            </div></div>`).join('')
+        : '<div style="color:var(--emerald); font-weight:700;">لا توجد مهام عاجلة اليوم!</div>';
+
+      document.getElementById('today-fin').innerHTML = [
+        ['إجمالي المبيعات', fmt(sales)],
+        ['المحصل من العملاء', fmt(paid)],
+        ['المتبقي على العملاء', fmt(due)],
+        ['المصروفات المسجلة', fmt(exp)],
+        ['ربح الحجوزات ذات التكلفة', fmt(profit)]
+      ].map(([l, v]) => `<div class="row-between" style="padding:8px 10px; background:var(--surface-2); border-radius:9px; font-size:13px;"><span>${l}</span><strong class="num">${v}</strong></div>`).join('');
+
+      document.getElementById('today-schedule').innerHTML = allTr.slice(0, 4).map(t => `<div class="row-between" style="padding:8px 10px; background:var(--surface-2); border-radius:9px; font-size:12px;"><div><strong class="num" style="color:var(--primary)">${t.time}</strong> · ${t.route} (${t.vehicle})<div style="color:var(--muted)">${t.guest} · ${t.driver || 'بلا سائق'}</div></div><span class="pill pill-prelim">${t.trStatus}</span></div>`).join('');
+      document.getElementById('today-recent').innerHTML = S.bookings.slice(0, 6).map(renderBkCard).join('');
+
+      renderBookings(); renderHotels(); renderTransport(); renderPartners(); renderFinance(sales, exp, profit); renderAdmin();
+    }
+
+    function setBkTab(t) {
+      bkTab = t;
+      document.querySelectorAll('.subtab').forEach(b => b.classList.toggle('active', b.dataset.bkt === t));
+      renderBookings();
+    }
+    function toggleBkView() { bkView = bkView === 'cards' ? 'table' : 'cards'; document.getElementById('bk-view-btn').textContent = bkView === 'cards' ? 'عرض جدول' : 'عرض بطاقات'; renderBookings(); }
+    function toggleBulk(id) { if (bulkIds.has(id)) bulkIds.delete(id); else bulkIds.add(id); renderBookings(); }
+    async function bulkStatus(status) {
+      await api('/api/bookings/bulk-status', { method: 'POST', body: JSON.stringify({ ids: [...bulkIds], status }) });
+      bulkIds.clear(); await loadState(); toast('تم التحديث الجماعي.');
+    }
+    function renderBookings() {
+      const q = (document.getElementById('bk-q').value || '').toLowerCase();
+      const kf = document.getElementById('bk-kind').value;
+      document.getElementById('bulk-bar').classList.toggle('hidden', bulkIds.size === 0);
+      document.getElementById('bulk-cnt').textContent = bulkIds.size;
+      const rows = S.bookings.filter(b => {
+        if (bkTab === 'pending' && b.paid >= b.total) return false;
+        if (bkTab === 'prelim' && b.status !== 'PRELIM') return false;
+        if (kf !== 'ALL' && b.kind !== kf) return false;
+        return !q || `${b.id} ${b.guest} ${b.item} ${b.phone} ${b.conf_no}`.toLowerCase().includes(q);
+      });
+      const el = document.getElementById('bk-list');
+      if (bkView === 'cards' && bkTab !== 'bulk') {
+        el.innerHTML = `<div class="grid-3">${rows.map(renderBkCard).join('')}</div>`;
+      } else {
+        el.innerHTML = `<div class="card table-wrap"><table><thead><tr>${bkTab === 'bulk' ? '<th>✓</th>' : ''}<th>#</th><th>العميل</th><th>الخدمة</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
+          ${rows.map(b => { const [l, c] = ST[b.status] || ST.PRELIM; return `<tr>
+            ${bkTab === 'bulk' ? `<td><input type="checkbox" ${bulkIds.has(b.id) ? 'checked' : ''} onchange="toggleBulk(${b.id})"/></td>` : ''}
+            <td class="num"><strong>#${b.id}</strong></td><td>${b.guest}</td><td>${b.item}</td><td class="date-ltr">${b.check_in}</td>
+            <td class="num"><strong>${fmt(b.total)}</strong></td><td><span class="pill ${c}">${l}</span></td>
+            <td><button class="btn btn-sm btn-primary" onclick="openVoucher(${b.id})">PDF</button></td></tr>`; }).join('')}
+        </tbody></table></div>`;
+      }
+    }
+
+    function openBookingModal(kind) {
+      document.getElementById('bm-kind').value = kind;
+      document.getElementById('bm-title').textContent = kind === 'hotel' ? 'إضافة حجز فندق' : 'إضافة حجز مواصلات';
+      document.getElementById('bm-hwrap').classList.toggle('hidden', kind !== 'hotel');
+      document.getElementById('bm-owrap').classList.toggle('hidden', kind !== 'hotel');
+      document.getElementById('bm-vwrap').classList.toggle('hidden', kind !== 'transport');
+      document.getElementById('bm-rwrap').classList.toggle('hidden', kind !== 'transport');
+      document.getElementById('bm-hotel').innerHTML = S.hotels.map(h => `<option value="${h.name}">${h.name} (${h.city})</option>`).join('');
+      document.getElementById('bm-in').value = TODAY;
+      openModal('bk-modal');
+    }
+    async function saveBooking(e) {
+      e.preventDefault();
+      const kind = document.getElementById('bm-kind').value;
+      const item = kind === 'hotel' ? document.getElementById('bm-hotel').value : `${document.getElementById('bm-veh').value} — ${document.getElementById('bm-route').value}`;
+      try {
+        await api('/api/bookings', { method: 'POST', body: JSON.stringify({
+          kind, guest: document.getElementById('bm-guest').value, phone: document.getElementById('bm-phone').value,
+          item, route: kind === 'transport' ? document.getElementById('bm-route').value : '',
+          vehicle: kind === 'transport' ? document.getElementById('bm-veh').value : '',
+          check_in: document.getElementById('bm-in').value, check_out: kind === 'hotel' ? document.getElementById('bm-out').value : '',
+          total: Number(document.getElementById('bm-total').value), cost: Number(document.getElementById('bm-cost').value || 0),
+          paid: Number(document.getElementById('bm-paid').value || 0), conf_no: document.getElementById('bm-conf').value
+        }) });
+        closeModal('bk-modal'); e.target.reset(); await loadState(); toast('تم حفظ الحجز في D1!');
+      } catch (ex) { toast(ex.message); }
+    }
+
+    // Smart Booking
+    function fillSample(k) {
+      document.getElementById('sm-text').value = k === 'hotel'
+        ? 'أحمد الدوسري\nروتانا جبل عمر من 2027-02-10 إلى 2027-02-14\nالسعر 7200 ريال تكلفة 6400 جوال 0551234567'
+        : 'سالم العتيبي\nجيمس GMC من مطار جدة إلى مكة يوم 2027-02-11\nالسعر 650 ريال تكلفة 450 جوال 0509988776';
+      parseSmart();
+    }
+    function parseSmart() {
+      const t = document.getElementById('sm-text').value || '';
+      const isTr = /كامري|جيمس|ستاريا|هايس|gmc|camry|staria|hiace|مطار/i.test(t);
+      document.getElementById('sm-kind').value = isTr ? 'transport' : 'hotel';
+      const lines = t.split('\n').map(s => s.trim()).filter(Boolean);
+      if (lines[0]) document.getElementById('sm-guest').value = lines[0];
+      const ph = t.match(/(?:\+?966|0)5\d{8}/); if (ph) document.getElementById('sm-phone').value = ph[0];
+      const ds = t.match(/\d{4}-\d{2}-\d{2}/g) || [];
+      if (ds[0]) document.getElementById('sm-in').value = ds[0];
+      if (ds[1]) document.getElementById('sm-out').value = ds[1];
+      const pr = t.match(/(?:السعر|الإجمالي|الاجمالي)\s*[:\-]?\s*(\d+)/); if (pr) document.getElementById('sm-total').value = pr[1];
+      const cs = t.match(/(?:تكلفة|التكلفة)\s*[:\-]?\s*(\d+)/); if (cs) document.getElementById('sm-cost').value = cs[1];
+      const h = S.hotels.find(x => t.includes(x.name));
+      if (h) document.getElementById('sm-item').value = h.name;
+      else if (isTr) document.getElementById('sm-item').value = (t.match(/كامري|جيمس|ستاريا|هايس|GMC|CAMRY|STARIA|HIACE/i)?.[0] || 'سيارة') + ' — مطار جدة ⇄ مكة';
+    }
+    function startVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { toast('الإملاء الصوتي غير مدعوم في هذا المتصفح.'); return; }
+      const r = new SR(); r.lang = 'ar-SA';
+      document.getElementById('mic-btn').textContent = '🔴 يستمع...';
+      r.onresult = e => { document.getElementById('sm-text').value = e.results[0][0].transcript; parseSmart(); };
+      r.onend = () => { document.getElementById('mic-btn').textContent = '🎤 تحدث'; };
+      r.start();
+    }
+    async function commitSmart() {
+      try {
+        await api('/api/bookings', { method: 'POST', body: JSON.stringify({
+          kind: document.getElementById('sm-kind').value, guest: document.getElementById('sm-guest').value,
+          phone: document.getElementById('sm-phone').value, item: document.getElementById('sm-item').value,
+          check_in: document.getElementById('sm-in').value || TODAY, check_out: document.getElementById('sm-out').value,
+          total: Number(document.getElementById('sm-total').value), cost: Number(document.getElementById('sm-cost').value || 0), paid: 0
+        }) });
+        await loadState(); toast('تم حفظ الحجز الذكي!'); go('bookings');
+      } catch (ex) { toast(ex.message); }
+    }
+
+    // Hotels
+    function renderHotels() {
+      document.getElementById('hotels-grid').innerHTML = S.hotels.map(h => {
+        const av = h.stop_sale ? 0 : Math.max(0, h.total_rooms - h.sold_rooms);
+        return `<div class="card" style="display:flex; flex-direction:column; gap:8px; font-size:12px;">
+          <div class="row-between"><strong>${h.name}</strong><span class="pill pill-prelim">${h.city}</span></div>
+          <div style="color:var(--muted)">${h.dist_m}م للحرم · Block: <span class="num">${h.block_id}</span></div>
+          <div class="row-between"><strong class="num" style="color:var(--primary)">${fmt(h.rate)}</strong><span class="num">متاح: <strong>${av}</strong>/${h.total_rooms}</span></div>
+          <div class="row-between">
+            <div style="display:flex; gap:4px;"><button class="btn btn-sm" onclick="patchHotel('${h.id}', { total_rooms: ${h.total_rooms - 1} })">-</button><button class="btn btn-sm" onclick="patchHotel('${h.id}', { total_rooms: ${h.total_rooms + 1} })">+</button></div>
+            <button class="btn btn-sm ${h.stop_sale ? 'btn-danger' : ''}" onclick="patchHotel('${h.id}', { stop_sale: ${!h.stop_sale} })">${h.stop_sale ? 'إيقاف بيع' : 'مفتوح'}</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('croquis-box').innerHTML = `<h3 style="margin:0 0 8px;">كروكي الألوتمنت</h3><table><thead><tr><th>الفندق</th><th>Block ID</th><th>الإجمالي</th><th>المباع</th><th>المتاح</th><th>الحالة</th></tr></thead><tbody>
+        ${S.hotels.map(h => { const av = h.stop_sale ? 0 : Math.max(0, h.total_rooms - h.sold_rooms); return `<tr><td><strong>${h.name}</strong></td><td class="num">${h.block_id}</td><td class="num">${h.total_rooms}</td><td class="num">${h.sold_rooms}</td><td class="num"><strong>${av}</strong></td><td><span class="pill ${av === 0 ? 'pill-cancel' : 'pill-paid'}">${h.stop_sale ? 'موقوف' : av === 0 ? 'مكتمل' : 'متاح'}</span></td></tr>`; }).join('')}
+      </tbody></table>`;
+    }
+    async function patchHotel(id, body) { await api(`/api/hotels/${id}`, { method: 'PATCH', body: JSON.stringify(body) }); await loadState(); }
+    async function saveHotel(e) {
+      e.preventDefault();
+      await api('/api/hotels', { method: 'POST', body: JSON.stringify({ name: document.getElementById('hm-name').value, city: document.getElementById('hm-city').value, rate: Number(document.getElementById('hm-rate').value), total_rooms: Number(document.getElementById('hm-rooms').value), dist_m: Number(document.getElementById('hm-dist').value) }) });
+      closeModal('hotel-modal'); e.target.reset(); await loadState(); toast('تم إضافة الفندق.');
+    }
+
+    // Transport
+    function getAllTrips() {
+      const fromBk = S.bookings.filter(b => b.kind === 'transport').map(b => ({ src: 'bk', id: b.id, ref: b.id, guest: b.guest, phone: b.phone, route: b.route || b.item, vehicle: b.vehicle || 'كامري', date: b.check_in, time: b.trip_time || '15:00', driver: b.driver || '', trStatus: b.tr_status || 'UNASSIGNED' }));
+      const extra = S.trips.map(t => ({ src: 'tr', id: t.id, ref: t.booking_id, guest: t.guest, phone: t.phone, route: t.route, vehicle: t.vehicle, date: t.trip_date, time: t.trip_time, driver: t.driver || '', trStatus: t.tr_status || 'UNASSIGNED' }));
+      return [...fromBk, ...extra];
+    }
+    function renderTransport() {
+      document.getElementById('tr-tbody').innerHTML = getAllTrips().map(t => `<tr>
+        <td class="num"><strong>#${t.ref}</strong></td><td>${t.guest}</td><td>${t.route}<div style="color:var(--muted)">${t.vehicle}</div></td>
+        <td class="date-ltr">${t.date} ${t.time}</td>
+        <td><select class="select" style="width:auto;" onchange="assignDrv('${t.src}', '${t.id}', this.value)"><option value="">— اختر —</option>${DRIVERS.map(d => `<option ${t.driver === d ? 'selected' : ''}>${d}</option>`).join('')}</select></td>
+        <td><span class="pill pill-prelim">${t.trStatus}</span></td>
+        <td><button class="btn btn-emerald btn-sm" onclick="copyText('مهمة توصيل #${t.ref}\\n${t.route} (${t.vehicle})\\n${t.date} ${t.time}\\n${t.guest} ${t.phone}', 'تم نسخ مهمة السائق.')">إرسال</button></td>
+      </tr>`).join('');
+    }
+    async function assignDrv(src, id, driver) {
+      const box = document.getElementById('tr-clash'); box.classList.add('hidden');
+      const res = await api(src === 'bk' ? `/api/bookings/${id}` : `/api/trips/${id}`, { method: 'PATCH', body: JSON.stringify({ driver }) });
+      if (res.warning) { box.textContent = '⚠️ ' + res.warning; box.classList.remove('hidden'); }
+      await loadState();
+    }
+
+    // Partners
+    function renderPartners() {
+      document.getElementById('sup-box').innerHTML = `<h3 style="margin:0 0 8px;">الموردون</h3><table><thead><tr><th>المورد</th><th>النوع</th><th>المستحق</th><th>الجوال</th></tr></thead><tbody>${S.suppliers.map(s => `<tr><td><strong>${s.name}</strong></td><td>${s.type}</td><td class="num">${fmt(s.balance_due)}</td><td class="num">${s.phone}</td></tr>`).join('')}</tbody></table>`;
+      const cli = {};
+      S.bookings.forEach(b => { if (!cli[b.guest]) cli[b.guest] = { g: b.guest, c: 0, t: 0, p: 0 }; cli[b.guest].c++; cli[b.guest].t += b.total; cli[b.guest].p += b.paid; });
+      document.getElementById('cli-box').innerHTML = `<h3 style="margin:0 0 8px;">كشف حساب العملاء</h3><table><thead><tr><th>العميل</th><th>الحجوزات</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th></tr></thead><tbody>${Object.values(cli).map(c => `<tr><td><strong>${c.g}</strong></td><td class="num">${c.c}</td><td class="num">${fmt(c.t)}</td><td class="num">${fmt(c.p)}</td><td class="num"><strong>${fmt(Math.max(0, c.t - c.p))}</strong></td></tr>`).join('')}</tbody></table>`;
+      document.getElementById('visa-box').innerHTML = `<h3 style="margin:0 0 8px;">شركات التأشيرات السعودية</h3><div class="grid-2">${S.visaCompanies.map(v => `<div class="kpi-card"><strong>${v.name}</strong><div style="font-size:12px; color:var(--muted); margin-top:4px;">ترخيص: ${v.license} · طلبات نشطة: ${v.active_cases}</div></div>`).join('')}</div>`;
+    }
+
+    // Finance
+    function renderFinance(sales, exp, profit) {
+      const vat = Math.round(sales - (sales / (1 + S.settings.vatRate / 100)));
+      document.getElementById('fin-kpis').innerHTML = [
+        ['إجمالي المبيعات', fmt(sales), 'var(--primary)'],
+        [`ضريبة القيمة المضافة (${S.settings.vatRate}%)`, fmt(vat), 'var(--amber)'],
+        ['المصروفات', fmt(exp), ''],
+        ['صافي الربح', fmt(profit - exp), 'var(--emerald)']
+      ].map(([l, v, c]) => `<div class="kpi-card"><div class="kpi-lbl">${l}</div><div class="kpi-val num" style="color:${c || 'inherit'}">${v}</div></div>`).join('');
+      document.getElementById('fin-receipts').innerHTML = S.receipts.map(r => `<div class="row-between" style="padding:8px 10px; background:var(--surface-2); border-radius:9px; font-size:12px;"><div><strong>${r.id}</strong> — ${r.party}</div><strong class="num" style="color:${r.type === 'IN' ? 'var(--emerald)' : 'var(--danger)'}">${r.type === 'IN' ? '+' : '-'}${fmt(r.amount)}</strong></div>`).join('');
+      document.getElementById('fin-expenses').innerHTML = S.expenses.map(e => `<div class="row-between" style="padding:8px 10px; background:var(--surface-2); border-radius:9px; font-size:12px;"><span>${e.title}</span><strong class="num">${fmt(e.amount)}</strong></div>`).join('');
+    }
+    async function saveExpense(e) { e.preventDefault(); await api('/api/expenses', { method: 'POST', body: JSON.stringify({ title: document.getElementById('ex-title').value, amount: Number(document.getElementById('ex-amt').value) }) }); closeModal('expense-modal'); e.target.reset(); await loadState(); toast('تم تسجيل المصروف.'); }
+    async function saveReceipt(e) { e.preventDefault(); await api('/api/receipts', { method: 'POST', body: JSON.stringify({ type: document.getElementById('rc-type').value, party: document.getElementById('rc-party').value, amount: Number(document.getElementById('rc-amt').value) }) }); closeModal('receipt-modal'); e.target.reset(); await loadState(); toast('تم إصدار السند.'); }
+
+    // Admin
+    function renderAdmin() {
+      document.getElementById('cfg-company').value = S.settings.company;
+      document.getElementById('cfg-vatno').value = S.settings.vatNo;
+      document.getElementById('cfg-vat').value = S.settings.vatRate;
+      document.getElementById('admin-users').innerHTML = S.users.map(u => `<div class="row-between" style="padding:8px 10px; background:var(--surface-2); border-radius:9px; font-size:12px;"><span><strong>${u.display_name}</strong> (${u.username})</span><span class="pill pill-prelim">${u.role}</span></div>`).join('');
+      document.getElementById('admin-audit').innerHTML = S.auditLogs.map(a => `<div class="row-between" style="padding:6px 9px; background:var(--surface-2); border-radius:8px; font-size:12px;"><span>${a.details}</span><span class="num" style="color:var(--muted)">${a.username} · ${a.created_at.slice(11, 16)}</span></div>`).join('');
+    }
+    async function saveSettings() {
+      try {
+        await api('/api/settings', { method: 'PUT', body: JSON.stringify({ company: document.getElementById('cfg-company').value, vatNo: document.getElementById('cfg-vatno').value, vatRate: Number(document.getElementById('cfg-vat').value) }) });
+        await loadState(); toast('تم حفظ الإعدادات.');
+      } catch (ex) { toast(ex.message); }
+    }
+    async function saveUser(e) {
+      e.preventDefault();
+      try {
+        await api('/api/users', { method: 'POST', body: JSON.stringify({ displayName: document.getElementById('um-name').value, username: document.getElementById('um-user').value, password: document.getElementById('um-pass').value, role: document.getElementById('um-role').value }) });
+        closeModal('user-modal'); e.target.reset(); await loadState(); toast('تم إضافة الموظف.');
+      } catch (ex) { toast(ex.message); }
+    }
+
+    // Voucher & WhatsApp
+    function openVoucher(id) {
+      const b = S.bookings.find(x => x.id === id); if (!b) return;
+      curVoucher = b;
+      document.getElementById('vm-title').textContent = `تأكيد حجز #${b.id}`;
+      document.getElementById('vm-body').innerHTML = `<div style="display:flex; flex-direction:column; gap:8px; font-size:13px;">
+        <div><strong>${S.settings.company}</strong> · ضريبي: <span class="num">${S.settings.vatNo}</span></div>
+        <div>العميل: <strong>${b.guest}</strong> · الجوال: <span class="num">${b.phone || '—'}</span></div>
+        <div>الخدمة: <strong>${b.item}</strong></div>
+        <div>التاريخ: <span class="date-ltr">${b.check_in}${b.check_out ? ' → ' + b.check_out : ''}</span></div>
+        <div>رقم تأكيد الفندق: <span class="num">${b.conf_no || 'قيد التأكيد'}</span></div>
+        <div class="row-between" style="padding:10px; background:var(--surface-2); border-radius:10px;">
+          <span>الإجمالي: <strong class="num">${fmt(b.total)}</strong></span>
+          <span>المدفوع: <strong class="num" style="color:var(--emerald)">${fmt(b.paid)}</strong></span>
+          <span>المتبقي: <strong class="num" style="color:var(--amber)">${fmt(Math.max(0, b.total - b.paid))}</strong></span>
+        </div></div>`;
+      openModal('voucher-modal');
+    }
+    function copyText(txt, ok) { navigator.clipboard?.writeText(txt).catch(() => {}); toast(ok); }
+    function sendWA(id) {
+      const b = S.bookings.find(x => x.id === id); if (!b) return;
+      copyText(`تأكيد حجز - ${S.settings.company}\nرقم الحجز: #${b.id}\nالاسم: ${b.guest}\nالخدمة: ${b.item}\nالتاريخ: ${b.check_in}${b.check_out ? ' إلى ' + b.check_out : ''}\nالإجمالي: ${fmt(b.total)}\nالمتبقي: ${fmt(Math.max(0, b.total - b.paid))}`, 'تم نسخ رسالة واتساب للعميل.');
+    }
+    function copyCurrentWA() { if (curVoucher) sendWA(curVoucher.id); }
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', e => {
+      if (!S) return;
+      if (e.key === 'Escape') document.querySelectorAll('.modal-bg').forEach(m => m.classList.add('hidden'));
+      if (['input', 'textarea', 'select'].includes((e.target.tagName || '').toLowerCase())) return;
+      if (e.key === '/') { e.preventDefault(); document.getElementById('global-search')?.focus(); return; }
+      if (e.key === '?') { openModal('shortcuts-modal'); return; }
+      const map = { '1': 'today', '2': 'bookings', '3': 'smart', '4': 'hotels', '5': 'transport', '6': 'partners', '7': 'finance', '8': 'admin' };
+      if (map[e.key]) go(map[e.key]);
+    });
+
+    boot();
+  </script>
+</body>
+</html>

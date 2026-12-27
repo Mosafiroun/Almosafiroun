@@ -1,0 +1,19 @@
+name = "al-musafirun-v2"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# بعد إنشاء قاعدة البيانات عبر: npx wrangler d1 create al-musafirun-db
+# استبدل database_id بالمعرّف الذي يظهر لك في الطرفية
+[[d1_databases]]
+binding = "DB"
+database_name = "al-musafirun-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "./migrations"
+
+# ضع سر الجلسة كمتغير سري آمن قبل النشر (لا تكتبه هنا أبداً):
+# npx wrangler secret put SESSION_SECRET
